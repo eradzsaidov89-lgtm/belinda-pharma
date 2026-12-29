@@ -2,7 +2,7 @@
 require("dotenv").config();
 
 const express = require("express");
-const { Bot } = require("grammy");
+const { Bot, Keyboard } = require("grammy");
 const path = require("path");
 const crypto = require("crypto");
 
@@ -12,7 +12,7 @@ const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const PORT = Number(process.env.PORT) || 3000;
 
 if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
-  throw new Error("BOT_TOKEN ва ADMIN_CHAT_ID бояд дар Environment Variables пур бошанд.");
+  throw new Error("BOT_TOKEN ва ADMIN_CHAT_ID бояд дар Environment Variables бошанд.");
 }
 
 const bot = new Bot(BOT_TOKEN);
@@ -29,6 +29,7 @@ app.get("/health", (req, res) => {
   res.json({ status: "OK", app: "BELINDA PHARMA" });
 });
 
+// Санҷиши маълумоти Telegram Mini App
 function verifyTelegram(initData) {
   if (!initData) return null;
 
@@ -78,6 +79,7 @@ function verifyTelegram(initData) {
   }
 }
 
+// Қабули фармоиш
 app.post("/api/order", async (req, res) => {
   try {
     const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
@@ -99,7 +101,7 @@ app.post("/api/order", async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Маълумоти дархост нодуруст аст."
+        message: "Маълумоти фармоиш нодуруст аст."
       });
     }
 
@@ -206,24 +208,23 @@ app.post("/api/order", async (req, res) => {
   }
 });
 
+// Тугмаи доимии поёни Telegram
 bot.command("start", async ctx => {
   if (!WEB_APP_URL) {
-    await ctx.reply("Хуш омадед ба BELINDA PHARMA!\nКаталог ҳоло омода шуда истодааст.");
+    await ctx.reply(
+      "Хуш омадед ба BELINDA PHARMA!\nКаталог ҳоло омода шуда истодааст."
+    );
     return;
   }
 
+  const keyboard = new Keyboard()
+    .webApp("🛒 Заявка аптеки", WEB_APP_URL)
+    .resized()
+    .persistent();
+
   await ctx.reply(
-    "Хуш омадед ба BELINDA PHARMA!\n\nКаталоги доруҳоро кушоед:",
-    {
-      reply_markup: {
-        inline_keyboard: [[
-          {
-            text: "🛍 Кушодани каталог",
-            web_app: { url: WEB_APP_URL }
-          }
-        ]]
-      }
-    }
+    "Хуш омадед ба BELINDA PHARMA!\n\nБарои кушодани каталоги доруҳо тугмаи поёни экранро пахш кунед.",
+    { reply_markup: keyboard }
   );
 });
 
