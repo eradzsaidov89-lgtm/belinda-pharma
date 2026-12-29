@@ -7,14 +7,12 @@ const path = require("path");
 const crypto = require("crypto");
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
-const WEB_APP_URL = process.env.WEB_APP_URL;
+const WEB_APP_URL = process.env.WEB_APP_URL || "";
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const PORT = Number(process.env.PORT) || 3000;
 
-if (!BOT_TOKEN || !WEB_APP_URL || !ADMIN_CHAT_ID) {
-  throw new Error(
-    "BOT_TOKEN, WEB_APP_URL ва ADMIN_CHAT_ID-ро дар .env пур кунед."
-  );
+if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
+  throw new Error("BOT_TOKEN ва ADMIN_CHAT_ID бояд дар Environment Variables пур бошанд.");
 }
 
 const bot = new Bot(BOT_TOKEN);
@@ -28,13 +26,9 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "OK",
-    app: "BELINDA PHARMA"
-  });
+  res.json({ status: "OK", app: "BELINDA PHARMA" });
 });
 
-// Санҷиши маълумоти Telegram Web App
 function verifyTelegram(initData) {
   if (!initData) return null;
 
@@ -84,17 +78,14 @@ function verifyTelegram(initData) {
   }
 }
 
-// Фиристодани заявка ба маъмур
 app.post("/api/order", async (req, res) => {
   try {
-    const user = verifyTelegram(
-      req.get("X-Telegram-Init-Data")
-    );
+    const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: "Приложение должно быть открыто через Telegram."
+        message: "Сайт бояд аз Telegram кушода шавад."
       });
     }
 
@@ -108,7 +99,7 @@ app.post("/api/order", async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Некорректные данные заявки."
+        message: "Маълумоти дархост нодуруст аст."
       });
     }
 
@@ -122,7 +113,7 @@ app.post("/api/order", async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Заполните все поля заказчика."
+          message: "Ҳамаи майдонҳои фармоишро пур кунед."
         });
       }
     }
@@ -141,12 +132,12 @@ app.post("/api/order", async (req, res) => {
         quantity < 1 ||
         quantity > 100000
       ) {
-        throw new Error("Некорректные данные товара.");
+        throw new Error("Маълумоти маҳсулот нодуруст аст.");
       }
 
       return {
         name: item.name.trim(),
-        group: String(item.group || "Без группы").slice(0, 80),
+        group: String(item.group || "Бе гурӯҳ").slice(0, 80),
         price,
         quantity
       };
@@ -167,31 +158,31 @@ app.post("/api/order", async (req, res) => {
 
     const productLines = safeItems.map((item, index) => [
       `${index + 1}. ${item.name}`,
-      `Группа: ${item.group}`,
-      `Количество: ${item.quantity} шт.`,
-      `Цена: ${money(item.price)} сомони`,
-      `Сумма: ${money(item.price * item.quantity)} сомони`
+      `Гурӯҳ: ${item.group}`,
+      `Миқдор: ${item.quantity} дона`,
+      `Нарх: ${money(item.price)} сомонӣ`,
+      `Ҷамъ: ${money(item.price * item.quantity)} сомонӣ`
     ].join("\n"));
 
     const message = [
-      "📋 НОВАЯ ЗАЯВКА — BELINDA PHARMA",
+      "📋 ФАРМОИШИ НАВ — BELINDA PHARMA",
       "",
-      `🆔 Номер: ${orderNumber}`,
+      `🔢 Рақам: ${orderNumber}`,
       "",
-      "👤 ИНФОРМАЦИЯ О ЗАКАЗЧИКЕ",
-      `Представитель: ${customer.name.trim()}`,
-      `Город / район: ${customer.city.trim()}`,
+      "👤 МАЪЛУМОТИ ФАРМОИШДИҲАНДА",
+      `Намоянда: ${customer.name.trim()}`,
+      `Шаҳр / ноҳия: ${customer.city.trim()}`,
       `Телефон: ${customer.phone.trim()}`,
-      `Аптека: ${customer.pharmacy.trim()}`,
-      `Группы: ${customer.group.trim()}`,
+      `Дорухона: ${customer.pharmacy.trim()}`,
+      `Гурӯҳҳо: ${customer.group.trim()}`,
       "",
-      "💊 ВЫБРАННЫЕ ПРЕПАРАТЫ",
+      "💊 МАҲСУЛОТИ ИНТИХОБШУДА",
       "",
       ...productLines,
       "",
       "━━━━━━━━━━━━━━━━",
-      `Всего единиц: ${safeItems.reduce((s, i) => s + i.quantity, 0)}`,
-      `💰 ИТОГО: ${money(total)} сомони`,
+      `Ҳамагӣ адад: ${safeItems.reduce((s, i) => s + i.quantity, 0)}`,
+      `💰 ҲАМАГӢ: ${money(total)} сомонӣ`,
       "━━━━━━━━━━━━━━━━",
       "",
       `Telegram ID: ${user.id}`
@@ -202,7 +193,7 @@ app.post("/api/order", async (req, res) => {
     return res.json({
       success: true,
       orderNumber,
-      message: "Заявка успешно отправлена!"
+      message: "Дархост бомуваффақият фиристода шуд!"
     });
 
   } catch (error) {
@@ -210,13 +201,17 @@ app.post("/api/order", async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Не удалось отправить заявку."
+      message: "Фиристодани дархост муваффақ нашуд."
     });
   }
 });
 
-// Оғози бот
 bot.command("start", async ctx => {
+  if (!WEB_APP_URL) {
+    await ctx.reply("Хуш омадед ба BELINDA PHARMA!\nКаталог ҳоло омода шуда истодааст.");
+    return;
+  }
+
   await ctx.reply(
     "Хуш омадед ба BELINDA PHARMA!\n\nКаталоги доруҳоро кушоед:",
     {
@@ -224,9 +219,7 @@ bot.command("start", async ctx => {
         inline_keyboard: [[
           {
             text: "🛍 Кушодани каталог",
-            web_app: {
-              url: WEB_APP_URL
-            }
+            web_app: { url: WEB_APP_URL }
           }
         ]]
       }
@@ -234,7 +227,6 @@ bot.command("start", async ctx => {
   );
 });
 
-// Гирифтани ID-и чат
 bot.command("chatid", async ctx => {
   await ctx.reply(`Chat ID: ${ctx.chat.id}`);
 });
