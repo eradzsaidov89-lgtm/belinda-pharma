@@ -1,0 +1,16 @@
+
+{
+  "name": "belinda-pharma",
+  "version": "1.0.0",
+  "description": "BELINDA PHARMA Telegram Web App",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js",
+    "dev": "node --watch bot.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "grammy": "^1.39.3"
+  }
+}

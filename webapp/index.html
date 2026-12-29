@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>BELINDA PHARMA</title>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="top">
+    <div class="top-title">
+      <h1>Заявки <span>аптеки</span></h1>
+      <p>Оформление заявки</p>
+    </div>
+    <button class="settings" id="settingsButton" type="button">⚙</button>
+  </header>
+
+  <section class="customer card">
+    <h2>♙ Информация о заказчике</h2>
+
+    <label class="field-label">ВЫБРАТЬ ИЗ СПИСКА (ОПЦИОНАЛЬНО)</label>
+    <select id="customerList">
+      <option value="">Найти в списке...</option>
+      <option value="Демонстрационный клиент 1">Демонстрационный клиент 1</option>
+      <option value="Демонстрационный клиент 2">Демонстрационный клиент 2</option>
+    </select>
+
+    <div class="form-grid">
+      <label>
+        ФИО / НАЗВАНИЕ
+        <input id="customerName" type="text" placeholder="Имя представителя" required>
+      </label>
+
+      <label>
+        ОБЛАСТЬ / ГОРОД
+        <input id="city" type="text" placeholder="Город / Район" required>
+      </label>
+
+      <label>
+        ТЕЛЕФОН
+        <input id="phone" type="tel" placeholder="+992..." required>
+      </label>
+
+      <label>
+        ОБЪЕКТ
+        <input id="pharmacy" type="text" placeholder="Название аптеки" required>
+      </label>
+    </div>
+  </section>
+
+  <section class="groups-card card">
+    <div class="section-heading">
+      <h3>▦ ГРУППЫ</h3>
+      <span id="activeGroupName">Все группы</span>
+    </div>
+
+    <div id="groups" class="groups"></div>
+
+    <div class="search-box">
+      <span>⌕</span>
+      <input id="search" type="search" placeholder="Поиск товара...">
+    </div>
+  </section>
+
+  <section class="product-section">
+    <div class="product-heading">
+      <h2>Каталог препаратов</h2>
+      <span id="productCount"></span>
+    </div>
+    <div id="products" class="products"></div>
+  </section>
+
+</div>
+
+<footer class="fixed-footer">
+  <div class="footer-info">
+    <div>
+      <span>ТОВАРЫ</span>
+      <strong id="footerCount">0</strong>
+    </div>
+    <div>
+      <span>СУММА</span>
+      <strong id="footerTotal">0 сомони</strong>
+    </div>
+  </div>
+
+  <button id="openSummary" type="button">
+    🛒 Посмотреть выбор
+  </button>
+</footer>
+
+<div class="modal hidden" id="summaryModal">
+  <div class="modal-content">
+
+    <div class="modal-heading">
+      <div class="modal-title">
+        <span class="receipt-icon">▤</span>
+        <h2>Итоговая заявка</h2>
+      </div>
+      <button id="closeSummary" class="close-button" type="button">×</button>
+    </div>
+
+    <div class="summary-information">
+      <div class="summary-line">Представитель: <strong id="resultName">Не указан</strong></div>
+      <div class="summary-line">Область: <strong id="resultCity">Не указана</strong></div>
+      <div class="summary-line">Телефон: <strong id="resultPhone">Не указан</strong></div>
+      <div class="summary-line">Аптека: <strong id="resultPharmacy">Не указана</strong></div>
+      <div class="summary-line">Группа: <strong id="resultGroup">Не указана</strong></div>
+
+      <div class="summary-list-title">Выбранные препараты:</div>
+      <div id="summaryProducts"></div>
+    </div>
+
+    <div class="summary-stats">
+      <div class="stat-box">
+        <span>ТОВАРЫ</span>
+        <strong id="resultCount">0</strong>
+      </div>
+
+      <div class="stat-box bonus">
+        <span>БОНУС</span>
+        <strong>0</strong>
+        <small>сомони</small>
+      </div>
+
+      <div class="stat-box amount">
+        <span>СУММА</span>
+        <strong id="resultTotal">0</strong>
+        <small>сомони</small>
+      </div>
+    </div>
+
+    <button id="copySummary" class="copy-button" type="button">
+      ▣ Копировать текст отчёта
+    </button>
+
+    <button id="sendOrder" class="copy-button" type="button">
+      📤 Отправить заявку
+    </button>
+
+    <button id="closeApp" class="exit-button" type="button">
+      × Закрыть просмотр
+    </button>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
