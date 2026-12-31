@@ -4,333 +4,148 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#ffffff">
-
+  <meta name="theme-color" content="#f7f8fa">
   <title>BELINDA PHARMA</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  >
-
-  <link rel="stylesheet" href="style.css?v=20261231-6">
-
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-  <main class="page">
+  <div class="page">
 
-    <!-- HEADER -->
     <header class="top">
-      <div class="brand">
-        <div class="brand-logo">B</div>
-
-        <div class="brand-text">
-          <h1>BELINDA <span>PHARMA</span></h1>
-          <p>Система оформления заказов</p>
-        </div>
+      <div class="top-title">
+        <h1>Заявки <span>аптеки</span></h1>
+        <p>Оформление демонстрационной заявки</p>
       </div>
-
-      <button
-        type="button"
-        class="settings-button"
-        id="settingsButton"
-        aria-label="Настройки"
-      >
-        <span>•••</span>
-      </button>
+      <button class="settings" id="settingsButton" type="button">⚙</button>
     </header>
 
-    <!-- CUSTOMER INFORMATION -->
-    <section class="card customer-card">
+    <section class="customer card">
+      <h2><span class="red-icon">♙</span> Информация о заказчике</h2>
 
+      <label class="field-label">ВЫБРАТЬ ИЗ СПИСКА (ОПЦИОНАЛЬНО)</label>
+      <select id="customerList">
+        <option value="">Найти в списке...</option>
+        <option value="Демонстрационный клиент 1">Демонстрационный клиент 1</option>
+        <option value="Демонстрационный клиент 2">Демонстрационный клиент 2</option>
+      </select>
+
+      <div class="form-grid">
+        <label>
+          ФИО / НАЗВАНИЕ
+          <input id="customerName" type="text" placeholder="Имя представителя">
+        </label>
+
+        <label>
+          ОБЛАСТЬ
+          <input id="city" type="text" placeholder="Город / Район">
+        </label>
+
+        <label>
+          ТЕЛЕФОН
+          <input id="phone" type="tel" placeholder="Номер телефона">
+        </label>
+
+        <label>
+          ОБЪЕКТ
+          <input id="pharmacy" type="text" placeholder="Название объекта">
+        </label>
+      </div>
+    </section>
+
+    <section class="groups-card card">
       <div class="section-heading">
-        <div>
-          <h2>Информация о клиенте</h2>
-          <p>Заполните данные перед оформлением заказа</p>
-        </div>
-
-        <div class="section-icon">👤</div>
+        <h3>▧ &nbsp; ГРУППЫ</h3>
+        <span id="activeGroupName">Все группы</span>
       </div>
+      <div id="groups" class="groups"></div>
 
-      <div class="customer-form">
-
-        <div class="form-group">
-          <label for="customerList">Выбрать из списка</label>
-
-          <select id="customerList">
-            <option value="">Выберите клиента</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="customerName">ФИО представителя</label>
-
-          <input
-            type="text"
-            id="customerName"
-            placeholder="Введите ФИО"
-            autocomplete="name"
-          >
-        </div>
-
-        <div class="form-row">
-
-          <div class="form-group">
-            <label for="city">Город</label>
-
-            <input
-              type="text"
-              id="city"
-              placeholder="Город"
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="phone">Телефон</label>
-
-            <input
-              type="tel"
-              id="phone"
-              placeholder="+992"
-              autocomplete="tel"
-            >
-          </div>
-
-        </div>
-
-        <div class="form-group">
-          <label for="pharmacy">Название аптеки</label>
-
-          <input
-            type="text"
-            id="pharmacy"
-            placeholder="Введите название аптеки"
-          >
-        </div>
-
-      </div>
-    </section>
-
-    <!-- PRODUCT CATALOG -->
-    <section class="catalog-section">
-
-      <div class="catalog-heading">
-        <div>
-          <h2>Каталог препаратов</h2>
-          <p>Выберите необходимые препараты</p>
-        </div>
-
-        <div class="product-count-badge">
-          <span id="productCount">176</span>
-          <span>препаратов</span>
-        </div>
-      </div>
-
-      <!-- SEARCH -->
       <div class="search-box">
-        <span class="search-icon">⌕</span>
-
-        <input
-          type="search"
-          id="search"
-          placeholder="Поиск препарата или МНН..."
-          autocomplete="off"
-        >
-
-        <button
-          type="button"
-          id="clearSearch"
-          class="clear-search"
-          aria-label="Очистить поиск"
-        >
-          ×
-        </button>
+        <span>⌕</span>
+        <input id="search" type="search" placeholder="Поиск товара...">
       </div>
-
-      <!-- PRODUCTS -->
-      <div id="products" class="products">
-
-        <div class="loading-state">
-          <div class="loading-spinner"></div>
-          <p>Загрузка препаратов...</p>
-        </div>
-
-      </div>
-
     </section>
 
-  </main>
-
-  <!-- FIXED ORDER FOOTER -->
-  <footer class="order-footer">
-
-    <div class="footer-information">
-      <div class="footer-count">
-        <span id="footerCount">0</span>
-        <span>позиций выбрано</span>
+    <section class="product-section">
+      <div class="product-heading">
+        <h2>Демонстрационные товары</h2>
+        <span id="productCount"></span>
       </div>
-
-      <div class="footer-total">
-        <span>Итого</span>
-        <strong id="footerTotal">0,00</strong>
-      </div>
-    </div>
-
-    <button
-      type="button"
-      id="openSummary"
-      class="order-button"
-    >
-      Оформить заказ
-      <span>→</span>
-    </button>
-
-  </footer>
-
-  <!-- ORDER SUMMARY MODAL -->
-  <div
-    id="summaryModal"
-    class="modal hidden"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="summaryTitle"
-  >
-
-    <div class="modal-content">
-
-      <div class="modal-header">
-        <div>
-          <h2 id="summaryTitle">Подтверждение заказа</h2>
-          <p>Проверьте информацию перед отправкой</p>
-        </div>
-
-        <button
-          type="button"
-          id="closeSummary"
-          class="modal-close"
-          aria-label="Закрыть"
-        >
-          ×
-        </button>
-      </div>
-
-      <!-- CUSTOMER SUMMARY -->
-      <div class="summary-card">
-
-        <h3>Данные клиента</h3>
-
-        <div class="summary-row">
-          <span>Представитель</span>
-          <strong id="resultName">—</strong>
-        </div>
-
-        <div class="summary-row">
-          <span>Город</span>
-          <strong id="resultCity">—</strong>
-        </div>
-
-        <div class="summary-row">
-          <span>Телефон</span>
-          <strong id="resultPhone">—</strong>
-        </div>
-
-        <div class="summary-row">
-          <span>Аптека</span>
-          <strong id="resultPharmacy">—</strong>
-        </div>
-
-        <div class="summary-row" id="resultGroup">
-          <span>Группа</span>
-          <strong>—</strong>
-        </div>
-
-      </div>
-
-      <!-- SELECTED PRODUCTS -->
-      <div class="summary-products-section">
-
-        <div class="summary-products-heading">
-          <h3>Выбранные препараты</h3>
-          <span id="resultCount">0 позиций</span>
-        </div>
-
-        <div id="summaryProducts" class="summary-products">
-          <!-- Список выбранных препаратов добавляется через JavaScript -->
-        </div>
-
-      </div>
-
-      <!-- TOTAL -->
-      <div class="summary-total">
-        <span>Общая сумма</span>
-        <strong id="resultTotal">0,00</strong>
-      </div>
-
-      <!-- ACTIONS -->
-      <div class="summary-actions">
-
-        <button
-          type="button"
-          id="copySummary"
-          class="secondary-button"
-        >
-          Копировать
-        </button>
-
-        <button
-          type="button"
-          id="sendOrder"
-          class="send-button"
-        >
-          Отправить заказ
-        </button>
-
-      </div>
-
-      <button
-        type="button"
-        id="closeApp"
-        class="cancel-button"
-      >
-        Закрыть
-      </button>
-
-    </div>
+      <div id="products" class="products"></div>
+    </section>
 
   </div>
 
-  <!-- NOTIFICATION -->
-  <div
-    id="toast"
-    class="toast"
-    role="status"
-    aria-live="polite"
-  ></div>
+  <footer class="fixed-footer">
+    <div class="footer-info">
+      <div>
+        <span>ТОВАРЫ</span>
+        <strong id="footerCount">0</strong>
+      </div>
+      <div>
+        <span>СУММА</span>
+        <strong id="footerTotal">0 сомони</strong>
+      </div>
+    </div>
 
-  <!-- APPLICATION SCRIPT -->
-  <script src="app.js?v=20261231-6"></script>
+    <button id="openSummary" type="button">
+      🛒 &nbsp; Посмотреть выбор
+    </button>
+  </footer>
 
-  <script>
-    // Очистка поисковой строки
-    document.addEventListener("DOMContentLoaded", function () {
-      const search = document.getElementById("search");
-      const clearButton = document.getElementById("clearSearch");
+  <div class="modal hidden" id="summaryModal">
+    <div class="modal-content">
 
-      if (search && clearButton) {
-        clearButton.addEventListener("click", function () {
-          search.value = "";
-          search.dispatchEvent(new Event("input", { bubbles: true }));
-          search.focus();
-        });
-      }
-    });
-  </script>
+      <div class="modal-heading">
+        <div class="modal-title">
+          <span class="receipt-icon">▤</span>
+          <h2>Итоговая заявка</h2>
+        </div>
+        <button id="closeSummary" class="close-button" type="button">×</button>
+      </div>
 
+      <div class="summary-information">
+        <div class="summary-line">Представитель: <strong id="resultName">Не указан</strong></div>
+        <div class="summary-line">Область: <strong id="resultCity">Не указана</strong></div>
+        <div class="summary-line">Телефон: <strong id="resultPhone">Не указан</strong></div>
+        <div class="summary-line">Объект: <strong id="resultPharmacy">Не указан</strong></div>
+
+        <div class="summary-list-title">Выбранные товары:</div>
+        <div id="summaryProducts"></div>
+      </div>
+
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span>ТОВАРЫ</span>
+          <strong id="resultCount">0</strong>
+        </div>
+
+        <div class="stat-box bonus">
+          <span>БОНУС</span>
+          <strong>0</strong>
+          <small>сомони</small>
+        </div>
+
+        <div class="stat-box amount">
+          <span>СУММА</span>
+          <strong id="resultTotal">0</strong>
+          <small>сомони</small>
+        </div>
+      </div>
+
+      <button id="copySummary" class="copy-button" type="button">
+        ▢ &nbsp; Копировать текст отчёта
+      </button>
+
+      <button id="closeApp" class="exit-button" type="button">
+        × &nbsp; Закрыть просмотр
+      </button>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
 </body>
 </html>
