@@ -1,6 +1,16 @@
 
+"use strict";
+
+/* =========================================
+   BELINDA PHARMA — APP.JS
+========================================= */
+
+// МАССИВИ АСЛИИ 176 ДОРУРО ДАР ИН ҶО ГУЗОР
+// const products = [ ... ];
+
 let isSending = false;
 let toastTimer = null;
+let activeGroup = "Все группы";
 
 const $ = id => document.getElementById(id);
 
@@ -25,25 +35,26 @@ function money(number) {
 }
 
 function selectedProducts() {
-  return products.filter(product => product.quantity > 0);
+  return products.filter(product => Number(product.quantity) > 0);
 }
 
 function totalAmount() {
   return selectedProducts().reduce(
-    (sum, product) => sum + Number(product.price || 0) * product.quantity,
+    (sum, product) =>
+      sum + Number(product.price || 0) * Number(product.quantity || 0),
     0
   );
 }
 
 function totalQuantity() {
   return selectedProducts().reduce(
-    (sum, product) => sum + product.quantity,
+    (sum, product) => sum + Number(product.quantity || 0),
     0
   );
 }
 
 /* =========================================
-   TOAST NOTIFICATION
+   TOAST
 ========================================= */
 
 function showToast(message) {
@@ -65,6 +76,57 @@ function showToast(message) {
 }
 
 /* =========================================
+   GROUP FILTER
+========================================= */
+
+function getProductGroup(product) {
+  return String(
+    product.group || product.category || "Без группы"
+  ).trim();
+}
+
+function renderGroups() {
+  const container = $("groups");
+
+  if (!container) return;
+
+  const groups = [
+    "Все группы",
+    ...new Set(products.map(getProductGroup))
+  ];
+
+  container.innerHTML = "";
+
+  groups.forEach(group => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "group-button";
+    button.textContent = group;
+
+    if (group === activeGroup) {
+      button.classList.add("active");
+    }
+
+    button.addEventListener("click", () => {
+      activeGroup = group;
+      renderGroups();
+      renderProducts();
+
+      if ($("activeGroupName")) {
+        $("activeGroupName").textContent = group;
+      }
+    });
+
+    container.appendChild(button);
+  });
+
+  if ($("activeGroupName")) {
+    $("activeGroupName").textContent = activeGroup;
+  }
+}
+
+/* =========================================
    PRODUCT CATALOG
 ========================================= */
 
@@ -79,16 +141,27 @@ function renderProducts() {
     .toLocaleLowerCase("ru");
 
   const visible = products.filter(product => {
-    const searchable = `${product.name} ${product.mnn}`
-      .toLocaleLowerCase("ru");
+    const searchable = [
+      product.name,
+      product.mnn,
+      product.expiry,
+      getProductGroup(product)
+    ].join(" ").toLocaleLowerCase("ru");
 
-    return searchable.includes(query);
+    const matchesSearch = searchable.includes(query);
+
+    const matchesGroup =
+      activeGroup === "Все группы" ||
+      getProductGroup(product) === activeGroup;
+
+    return matchesSearch && matchesGroup;
   });
 
   container.innerHTML = "";
 
   if ($("productCount")) {
-    $("productCount").textContent = visible.length;
+    $("productCount").textContent =
+      `${visible.length} из ${products.length}`;
   }
 
   if (!visible.length) {
@@ -115,7 +188,8 @@ function renderProducts() {
 
     const mnn = document.createElement("div");
     mnn.className = "product-meta";
-    mnn.textContent = `МНН: ${product.mnn || "Не указано"}`;
+    mnn.textContent =
+      `МНН: ${product.mnn || "Не указано"}`;
 
     const details = document.createElement("div");
     details.className = "product-meta";
@@ -126,10 +200,16 @@ function renderProducts() {
 
     const expiry = document.createElement("span");
     expiry.className = "product-expiry";
-    expiry.textContent = `Срок: ${product.expiry || "Не указан"}`;
+    expiry.textContent =
+      `Срок: ${product.expiry || "Не указан"}`;
 
     details.append(price, expiry);
-    information.append(name, mnn, details);
+
+    const group = document.createElement("div");
+    group.className = "product-group";
+    group.textContent = getProductGroup(product);
+
+    information.append(name, mnn, details, group);
 
     const counter = document.createElement("div");
     counter.className = "counter";
@@ -138,10 +218,11 @@ function renderProducts() {
     minus.type = "button";
     minus.className = "minus";
     minus.textContent = "−";
+    minus.disabled = Number(product.quantity) <= 0;
     minus.setAttribute("aria-label", "Уменьшить количество");
 
     const quantity = document.createElement("strong");
-    quantity.textContent = product.quantity;
+    quantity.textContent = Number(product.quantity || 0);
 
     const plus = document.createElement("button");
     plus.type = "button";
@@ -149,10 +230,8 @@ function renderProducts() {
     plus.textContent = "+";
     plus.setAttribute("aria-label", "Увеличить количество");
 
-    minus.disabled = product.quantity === 0;
-
     minus.addEventListener("click", () => {
-      if (product.quantity > 0) {
+      if (Number(product.quantity) > 0) {
         product.quantity--;
         renderProducts();
         updateFooter();
@@ -160,7 +239,7 @@ function renderProducts() {
     });
 
     plus.addEventListener("click", () => {
-      product.quantity++;
+      product.quantity = Number(product.quantity || 0) + 1;
       renderProducts();
       updateFooter();
     });
@@ -173,7 +252,7 @@ function renderProducts() {
 }
 
 /* =========================================
-   FOOTER TOTAL
+   FOOTER
 ========================================= */
 
 function updateFooter() {
@@ -210,12 +289,6 @@ function openSummary() {
     if ($(id)) $(id).textContent = value;
   });
 
-  const groupRow = $("resultGroup");
-
-  if (groupRow) {
-    groupRow.closest(".summary-row")?.classList.add("hidden");
-  }
-
   const summary = $("summaryProducts");
 
   if (summary) {
@@ -239,8 +312,7 @@ function openSummary() {
   }
 
   if ($("resultCount")) {
-    $("resultCount").textContent =
-      `${totalQuantity()} шт.`;
+    $("resultCount").textContent = `${totalQuantity()} шт.`;
   }
 
   if ($("resultTotal")) {
@@ -256,7 +328,7 @@ function closeSummary() {
 }
 
 /* =========================================
-   REPORT TEXT
+   REPORT
 ========================================= */
 
 function makeReportText() {
@@ -313,15 +385,13 @@ function showTelegramDiagnostic() {
   heading.textContent = "BELINDA PHARMA — DIAGNOSTIC";
   panel.appendChild(heading);
 
-  const rows = [
+  [
     `Telegram SDK: ${!!window.Telegram}`,
     `WebApp: ${!!telegram}`,
     `initData: ${!!telegram?.initData}`,
     `Platform: ${telegram?.platform || "unknown"}`,
     `Version: ${telegram?.version || "unknown"}`
-  ];
-
-  rows.forEach(value => {
+  ].forEach(value => {
     const row = document.createElement("div");
     row.textContent = value;
     panel.appendChild(row);
@@ -376,13 +446,7 @@ async function sendOrder() {
 
   const telegram = getTelegram();
 
-  if (!telegram) {
-    showToast("Telegram WebApp не найден.");
-    showTelegramDiagnostic();
-    return;
-  }
-
-  if (!telegram.initData) {
+  if (!telegram?.initData) {
     showToast("Откройте Mini App через кнопку Telegram-бота.");
     showTelegramDiagnostic();
     return;
@@ -405,25 +469,19 @@ async function sendOrder() {
         customer,
         items: selected.map(product => ({
           name: product.name,
-          mnn: product.mnn,
-          expiry: product.expiry,
-          price: product.price,
-          quantity: product.quantity
+          mnn: product.mnn || "",
+          expiry: product.expiry || "",
+          price: Number(product.price || 0),
+          quantity: Number(product.quantity || 0)
         }))
       })
     });
 
-    let result;
+    const result = await response.json().catch(() => null);
 
-    try {
-      result = await response.json();
-    } catch {
-      throw new Error("Сервер вернул некорректный ответ.");
-    }
-
-    if (!response.ok || !result.success) {
+    if (!response.ok || !result?.success) {
       throw new Error(
-        result.message || "Не удалось отправить заказ."
+        result?.message || "Не удалось отправить заказ."
       );
     }
 
@@ -433,14 +491,12 @@ async function sendOrder() {
         : "Заявка успешно отправлена!"
     );
 
-    button.textContent = "✓ Заявка отправлена";
-
     telegram.HapticFeedback?.notificationOccurred("success");
+
+    button.textContent = "✓ Заявка отправлена";
 
     setTimeout(() => {
       closeSummary();
-      button.disabled = false;
-      button.textContent = originalText;
 
       products.forEach(product => {
         product.quantity = 0;
@@ -448,6 +504,9 @@ async function sendOrder() {
 
       renderProducts();
       updateFooter();
+
+      button.disabled = false;
+      button.textContent = originalText;
     }, 1800);
 
   } catch (error) {
@@ -514,12 +573,19 @@ function initializeEvents() {
 }
 
 /* =========================================
-   START APPLICATION
+   START
 ========================================= */
 
 function startApplication() {
+  if (!Array.isArray(products)) {
+    console.error("Массив products ёфт нашуд.");
+    showToast("Ошибка загрузки каталога препаратов.");
+    return;
+  }
+
   initializeTelegram();
   initializeEvents();
+  renderGroups();
   renderProducts();
   updateFooter();
 

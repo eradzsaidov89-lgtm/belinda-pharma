@@ -14,9 +14,9 @@ const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const GROUP_CHAT_ID = process.env.GROUP_CHAT_ID;
 const PORT = Number(process.env.PORT) || 3000;
 
-if (!BOT_TOKEN || !ADMIN_CHAT_ID || !GROUP_CHAT_ID || !WEB_APP_URL) {
+if (!BOT_TOKEN || !WEB_APP_URL || !ADMIN_CHAT_ID || !GROUP_CHAT_ID) {
   throw new Error(
-    "BOT_TOKEN, ADMIN_CHAT_ID, GROUP_CHAT_ID ва WEB_APP_URL бояд танзим шаванд."
+    "BOT_TOKEN, WEB_APP_URL, ADMIN_CHAT_ID ва GROUP_CHAT_ID бояд дар .env танзим шаванд."
   );
 }
 
@@ -42,13 +42,17 @@ app.get("/health", (req, res) => {
 // =========================================
 
 function verifyTelegram(initData) {
-  if (!initData) return null;
+  if (!initData || typeof initData !== "string") {
+    return null;
+  }
 
   try {
     const params = new URLSearchParams(initData);
-    const hash = params.get("hash");
+    const receivedHash = params.get("hash");
 
-    if (!hash) return null;
+    if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) {
+      return null;
+    }
 
     params.delete("hash");
 
@@ -57,31 +61,32 @@ function verifyTelegram(initData) {
       .map(([key, value]) => `${key}=${value}`)
       .join("\n");
 
-    const secret = crypto
+    const secretKey = crypto
       .createHmac("sha256", "WebAppData")
       .update(BOT_TOKEN)
       .digest();
 
     const calculatedHash = crypto
-      .createHmac("sha256", secret)
+      .createHmac("sha256", secretKey)
       .update(dataCheckString)
       .digest("hex");
 
-    const received = Buffer.from(hash, "hex");
-    const calculated = Buffer.from(calculatedHash, "hex");
+    const receivedBuffer = Buffer.from(receivedHash, "hex");
+    const calculatedBuffer = Buffer.from(calculatedHash, "hex");
 
     if (
-      received.length !== calculated.length ||
-      !crypto.timingSafeEqual(received, calculated)
+      receivedBuffer.length !== calculatedBuffer.length ||
+      !crypto.timingSafeEqual(receivedBuffer, calculatedBuffer)
     ) {
       return null;
     }
 
     const authDate = Number(params.get("auth_date"));
-    const now = Date.now() / 1000;
+    const now = Math.floor(Date.now() / 1000);
 
     if (
-      !authDate ||
+      !Number.isFinite(authDate) ||
+      authDate <= 0 ||
       now - authDate > 3600 ||
       authDate > now + 60
     ) {
@@ -90,8 +95,11 @@ function verifyTelegram(initData) {
 
     const user = JSON.parse(params.get("user") || "{}");
 
-    return user.id ? user : null;
+    if (!user.id) {
+      return null;
+    }
 
+    return user;
   } catch (error) {
     console.error("Telegram verification error:", error);
     return null;
@@ -102,6 +110,10 @@ function verifyTelegram(initData) {
 // HELPERS
 // =========================================
 
+function cleanText(value, maxLength = 150) {
+  return String(value ?? "").trim().slice(0, maxLength);
+}
+
 function money(value) {
   return Number(value || 0).toLocaleString("ru-RU", {
     minimumFractionDigits: 2,
@@ -109,8 +121,50 @@ function money(value) {
   });
 }
 
-function cleanText(value, maxLength = 150) {
-  return String(value || "").trim().slice(0, maxLength);
+function splitMessage(message, maxLength = 3900) {
+  const lines = message.split("\n");
+  const chunks = [];
+  let current = "";
+
+  for (const line of lines) {
+    const next = current ? `${current}\n${line}` : line;
+
+    if (next.length > maxLength && current) {
+      chunks.push(current);
+      current = line;
+    } else {
+      current = next;
+    }
+
+    if (current.length > maxLength) {
+      for (let i = 0; i < current.length; i += maxLength) {
+        chunks.push(current.slice(i, i + maxLength));
+      }
+      current = "";
+    }
+  }
+
+  if (current) {
+    chunks.push(current);
+  }
+
+  return chunks;
+}
+
+async function sendLongMessage(chatId, message) {
+  const chunks = splitMessage(message);
+
+  for (let i = 0; i < chunks.length; i++) {
+    const partLabel =
+      chunks.length > 1
+        ? `\n\n📄 Қисми ${i + 1}/${chunks.length}`
+        : "";
+
+    await bot.api.sendMessage(
+      chatId,
+      chunks[i] + partLabel
+    );
+  }
 }
 
 // =========================================
@@ -125,8 +179,7 @@ app.post("/api/order", async (req, res) => {
     if (!user) {
       return res.status(401).json({
         success: false,
-        message:
-          "Откройте Mini App через кнопку бота BELINDA PHARMA."
+        message: "Откройте Mini App через кнопку бота BELINDA PHARMA."
       });
     }
 
@@ -134,6 +187,7 @@ app.post("/api/order", async (req, res) => {
 
     if (
       !customer ||
+      typeof customer !== "object" ||
       !Array.isArray(items) ||
       items.length === 0 ||
       items.length > 100
@@ -144,8 +198,12 @@ app.post("/api/order", async (req, res) => {
       });
     }
 
-    // Дар ин версия гурӯҳ талаб карда намешавад.
-    const customerFields = ["name", "city", "phone", "pharmacy"];
+    const customerFields = [
+      "name",
+      "city",
+      "phone",
+      "pharmacy"
+    ];
 
     const safeCustomer = {};
 
@@ -162,8 +220,16 @@ app.post("/api/order", async (req, res) => {
       safeCustomer[field] = value;
     }
 
-    // Санҷиши маҳсулот
-    const safeItems = items.map(item => {
+    const safeItems = [];
+
+    for (const item of items) {
+      if (!item || typeof item !== "object") {
+        return res.status(400).json({
+          success: false,
+          message: "Некорректные данные товара."
+        });
+      }
+
       const name = cleanText(item.name);
       const mnn = cleanText(item.mnn, 300);
       const expiry = cleanText(item.expiry, 50);
@@ -178,17 +244,20 @@ app.post("/api/order", async (req, res) => {
         quantity < 1 ||
         quantity > 100000
       ) {
-        throw new Error("Некорректные данные товара.");
+        return res.status(400).json({
+          success: false,
+          message: "Некорректные данные товара."
+        });
       }
 
-      return {
+      safeItems.push({
         name,
         mnn,
         expiry,
         price,
         quantity
-      };
-    });
+      });
+    }
 
     const total = safeItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
@@ -200,10 +269,8 @@ app.post("/api/order", async (req, res) => {
       0
     );
 
-    const orderNumber =
-      "BL-" + Date.now();
+    const orderNumber = "BL-" + Date.now();
 
-    // Рӯйхати доруҳо
     const productLines = safeItems.map((item, index) => [
       `${index + 1}. ${item.name}`,
       `   МНН: ${item.mnn || "Не указано"}`,
@@ -213,7 +280,6 @@ app.post("/api/order", async (req, res) => {
       `   Сумма: ${money(item.price * item.quantity)} сомони`
     ].join("\n"));
 
-    // Матни пурраи заявка
     const message = [
       "🔔 НОВАЯ ЗАЯВКА — BELINDA PHARMA",
       "",
@@ -230,7 +296,7 @@ app.post("/api/order", async (req, res) => {
       ...productLines,
       "",
       "━━━━━━━━━━━━━━━━━━",
-      `📦 Всего товаров: ${safeItems.length}`,
+      `📦 Всего наименований: ${safeItems.length}`,
       `🔢 Общее количество: ${totalQuantity}`,
       `💰 ИТОГО: ${money(total)} сомони`,
       "━━━━━━━━━━━━━━━━━━",
@@ -241,14 +307,13 @@ app.post("/api/order", async (req, res) => {
       })}`
     ].join("\n");
 
-    // Фиристодан ба админ ва гурӯҳи BELINDA
     const destinations = [
       ...new Set([ADMIN_CHAT_ID, GROUP_CHAT_ID])
     ];
 
     const results = await Promise.allSettled(
       destinations.map(chatId =>
-        bot.api.sendMessage(chatId, message)
+        sendLongMessage(chatId, message)
       )
     );
 
@@ -263,8 +328,7 @@ app.post("/api/order", async (req, res) => {
 
       return res.status(502).json({
         success: false,
-        message:
-          "Не удалось отправить заявку. Проверьте настройки Telegram-группы и бота."
+        message: "Не удалось отправить заявку. Проверьте настройки Telegram."
       });
     }
 
@@ -281,13 +345,13 @@ app.post("/api/order", async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Ошибка сервера."
+      message: "Ошибка сервера при обработке заявки."
     });
   }
 });
 
 // =========================================
-// TELEGRAM BOT
+// TELEGRAM BOT COMMANDS
 // =========================================
 
 bot.command("start", async ctx => {
@@ -308,7 +372,10 @@ bot.command("chatid", async ctx => {
 
 bot.command("help", async ctx => {
   await ctx.reply(
-    "BELINDA PHARMA\n/start — Открыть приложение\n/chatid — Получить ID чата"
+    "BELINDA PHARMA\n\n" +
+    "/start — Открыть приложение\n" +
+    "/chatid — Получить ID чата\n" +
+    "/help — Помощь"
   );
 });
 
