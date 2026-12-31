@@ -8,8 +8,7 @@
 
   <title>BELINDA PHARMA</title>
 
-  <link rel="stylesheet" href="style.css?v=20261231-3">
-
+  <link rel="stylesheet" href="style.css?v=20261231-4">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -30,7 +29,7 @@
 
     <h2><span class="heading-icon">♙</span> Информация о заказчике</h2>
 
-    <label class="field-label">
+    <label class="field-label" for="customerList">
       ВЫБРАТЬ ИЗ СПИСКА (ОПЦИОНАЛЬНО)
     </label>
 
@@ -79,6 +78,14 @@
 
   <section class="search-card card">
 
+    <div class="groups-heading">
+      <h2><span>♧</span> ГРУППЫ</h2>
+      <span>Все группы</span>
+    </div>
+
+    <div id="groups" class="groups"></div>
+    <span id="activeGroupName" hidden>Все группы</span>
+
     <div class="search-box">
       <span>⌕</span>
       <input
@@ -87,10 +94,6 @@
         placeholder="Поиск товара..."
       >
     </div>
-
-    <!-- Hidden compatibility elements for existing app.js -->
-    <div id="groups" hidden></div>
-    <span id="activeGroupName" hidden>Все группы</span>
 
   </section>
 
@@ -201,7 +204,7 @@
     </div>
 
     <button id="copySummary" class="copy-button" type="button">
-      ▣ Копировать текст отчёта
+      ▣ Копировать текст заказа
     </button>
 
     <button id="sendOrder" class="copy-button" type="button">
@@ -209,7 +212,7 @@
     </button>
 
     <button id="closeApp" class="exit-button" type="button">
-      × Закрыть просмотр
+      × Закрыть приложение
     </button>
 
   </div>
@@ -218,7 +221,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=20261231-3"></script>
+<script src="app.js?v=20261231-4"></script>
 
 </body>
 </html>
