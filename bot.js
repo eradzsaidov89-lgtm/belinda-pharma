@@ -1,60 +1,46 @@
 
-"use strict";
-
 require("dotenv").config();
 
 const express = require("express");
 const { Bot, InlineKeyboard } = require("grammy");
-const path = require("path");
 const crypto = require("crypto");
 
-const BOT_TOKEN = process.env.BOT_TOKEN;
-const WEB_APP_URL = process.env.WEB_APP_URL;
-const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
-const GROUP_CHAT_ID = process.env.GROUP_CHAT_ID;
-const PORT = Number(process.env.PORT) || 3000;
+const requiredEnv = ["BOT_TOKEN", "WEB_APP_URL", "GROUP_CHAT_ID"];
 
-if (!BOT_TOKEN || !WEB_APP_URL || !ADMIN_CHAT_ID || !GROUP_CHAT_ID) {
-  throw new Error(
-    "BOT_TOKEN, WEB_APP_URL, ADMIN_CHAT_ID ва GROUP_CHAT_ID бояд дар .env танзим шаванд."
-  );
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error(`Missing environment variable: ${key}`);
+  }
 }
 
-const bot = new Bot(BOT_TOKEN);
 const app = express();
+const bot = new Bot(process.env.BOT_TOKEN);
 
-app.use(express.json({ limit: "100kb" }));
-app.use(express.static(path.join(__dirname, "webapp")));
+const PORT = process.env.PORT || 3000;
+const WEB_APP_URL = process.env.WEB_APP_URL;
+const GROUP_CHAT_ID = process.env.GROUP_CHAT_ID;
+const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "webapp", "index.html"));
-});
+app.use(express.json({ limit: "1mb" }));
+app.use(express.static("webapp"));
 
-app.get("/health", (req, res) => {
-  res.json({
-    status: "OK",
-    app: "BELINDA PHARMA"
-  });
-});
-
-// =========================================
-// TELEGRAM MINI APP AUTHENTICATION
-// =========================================
-
-function verifyTelegram(initData) {
-  if (!initData || typeof initData !== "string") {
-    return null;
-  }
-
+function verifyTelegramInitData(initData) {
   try {
-    const params = new URLSearchParams(initData);
-    const receivedHash = params.get("hash");
+    if (!initData) return false;
 
-    if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) {
-      return null;
-    }
+    const params = new URLSearchParams(initData);
+    const hash = params.get("hash");
+
+    if (!hash) return false;
 
     params.delete("hash");
+
+    const authDate = Number(params.get("auth_date"));
+    const now = Math.floor(Date.now() / 1000);
+
+    if (!authDate || now - authDate > 3600 || authDate > now + 60) {
+      return false;
+    }
 
     const dataCheckString = [...params.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
@@ -63,7 +49,7 @@ function verifyTelegram(initData) {
 
     const secretKey = crypto
       .createHmac("sha256", "WebAppData")
-      .update(BOT_TOKEN)
+      .update(process.env.BOT_TOKEN)
       .digest();
 
     const calculatedHash = crypto
@@ -71,331 +57,218 @@ function verifyTelegram(initData) {
       .update(dataCheckString)
       .digest("hex");
 
-    const receivedBuffer = Buffer.from(receivedHash, "hex");
-    const calculatedBuffer = Buffer.from(calculatedHash, "hex");
+    const received = Buffer.from(hash, "hex");
+    const calculated = Buffer.from(calculatedHash, "hex");
 
-    if (
-      receivedBuffer.length !== calculatedBuffer.length ||
-      !crypto.timingSafeEqual(receivedBuffer, calculatedBuffer)
-    ) {
-      return null;
-    }
-
-    const authDate = Number(params.get("auth_date"));
-    const now = Math.floor(Date.now() / 1000);
-
-    if (
-      !Number.isFinite(authDate) ||
-      authDate <= 0 ||
-      now - authDate > 3600 ||
-      authDate > now + 60
-    ) {
-      return null;
-    }
-
-    const user = JSON.parse(params.get("user") || "{}");
-
-    if (!user.id) {
-      return null;
-    }
-
-    return user;
+    return received.length === calculated.length &&
+      crypto.timingSafeEqual(received, calculated);
   } catch (error) {
-    console.error("Telegram verification error:", error);
-    return null;
+    console.error("Auth error:", error.message);
+    return false;
   }
 }
 
-// =========================================
-// HELPERS
-// =========================================
-
-function cleanText(value, maxLength = 150) {
-  return String(value ?? "").trim().slice(0, maxLength);
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function money(value) {
-  return Number(value || 0).toLocaleString("ru-RU", {
+  return Number(value).toLocaleString("ru-RU", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
 }
 
-function splitMessage(message, maxLength = 3900) {
-  const lines = message.split("\n");
-  const chunks = [];
-  let current = "";
+function createOrderMessage(orderNumber, customer, items) {
+  const total = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
 
-  for (const line of lines) {
-    const next = current ? `${current}\n${line}` : line;
+  const quantity = items.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
 
-    if (next.length > maxLength && current) {
-      chunks.push(current);
-      current = line;
-    } else {
-      current = next;
-    }
+  const lines = [
+    "🔴 <b>BELINDA PHARMA</b>",
+    "📋 <b>НОВАЯ ЗАЯВКА</b>",
+    "",
+    `Номер: <b>${escapeHtml(orderNumber)}</b>`,
+    "",
+    "👤 <b>ДАННЫЕ КЛИЕНТА</b>",
+    `Аптека: ${escapeHtml(customer.pharmacy)}`,
+    `ФИО: ${escapeHtml(customer.name)}`,
+    `Город: ${escapeHtml(customer.city)}`,
+    `Телефон: ${escapeHtml(customer.phone)}`,
+    "",
+    "💊 <b>ЗАКАЗАННЫЕ ПРЕПАРАТЫ</b>",
+    ""
+  ];
 
-    if (current.length > maxLength) {
-      for (let i = 0; i < current.length; i += maxLength) {
-        chunks.push(current.slice(i, i + maxLength));
-      }
-      current = "";
-    }
-  }
-
-  if (current) {
-    chunks.push(current);
-  }
-
-  return chunks;
-}
-
-async function sendLongMessage(chatId, message) {
-  const chunks = splitMessage(message);
-
-  for (let i = 0; i < chunks.length; i++) {
-    const partLabel =
-      chunks.length > 1
-        ? `\n\n📄 Қисми ${i + 1}/${chunks.length}`
-        : "";
-
-    await bot.api.sendMessage(
-      chatId,
-      chunks[i] + partLabel
+  items.forEach((item, index) => {
+    lines.push(
+      `${index + 1}. <b>${escapeHtml(item.name)}</b>`,
+      `Количество: ${item.quantity}`,
+      `Цена: ${money(item.price)}`,
+      `Срок: ${escapeHtml(item.expiry || "Не указан")}`,
+      `Сумма: ${money(item.price * item.quantity)} сомони`,
+      ""
     );
-  }
+  });
+
+  lines.push(
+    "━━━━━━━━━━━━━━━━",
+    `📦 Всего упаковок: <b>${quantity}</b>`,
+    `💰 ИТОГО: <b>${money(total)} сомони</b>`,
+    "━━━━━━━━━━━━━━━━",
+    "BELINDA PHARMA"
+  );
+
+  return lines.join("\n");
 }
 
-// =========================================
-// RECEIVE PHARMACY ORDER
-// =========================================
+app.get("/health", (req, res) => {
+  res.json({
+    status: "OK",
+    app: "BELINDA PHARMA"
+  });
+});
 
 app.post("/api/order", async (req, res) => {
   try {
-    const initData = req.get("X-Telegram-Init-Data");
-    const user = verifyTelegram(initData);
+    const initData = req.headers["x-telegram-init-data"];
 
-    if (!user) {
+    if (!verifyTelegramInitData(initData)) {
       return res.status(401).json({
         success: false,
-        message: "Откройте Mini App через кнопку бота BELINDA PHARMA."
+        message: "Авторизация Telegram не прошла проверку."
       });
     }
 
-    const { customer, items } = req.body || {};
+    const { customer, items } = req.body;
 
-    if (
-      !customer ||
-      typeof customer !== "object" ||
-      !Array.isArray(items) ||
-      items.length === 0 ||
-      items.length > 100
-    ) {
+    if (!customer || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Данные заявки заполнены неправильно."
+        message: "Заявка пуста."
       });
     }
 
-    const customerFields = [
-      "name",
-      "city",
-      "phone",
-      "pharmacy"
-    ];
-
-    const safeCustomer = {};
-
-    for (const field of customerFields) {
-      const value = cleanText(customer[field]);
-
-      if (!value) {
+    for (const field of ["name", "city", "phone", "pharmacy"]) {
+      if (
+        typeof customer[field] !== "string" ||
+        !customer[field].trim()
+      ) {
         return res.status(400).json({
           success: false,
-          message: "Заполните все поля заказчика."
+          message: "Заполните все данные клиента."
         });
       }
-
-      safeCustomer[field] = value;
     }
 
-    const safeItems = [];
+    if (items.length > 200) {
+      return res.status(400).json({
+        success: false,
+        message: "Слишком много позиций."
+      });
+    }
 
     for (const item of items) {
-      if (!item || typeof item !== "object") {
-        return res.status(400).json({
-          success: false,
-          message: "Некорректные данные товара."
-        });
-      }
-
-      const name = cleanText(item.name);
-      const mnn = cleanText(item.mnn, 300);
-      const expiry = cleanText(item.expiry, 50);
       const price = Number(item.price);
       const quantity = Number(item.quantity);
 
       if (
-        !name ||
+        typeof item.name !== "string" ||
+        !item.name.trim() ||
         !Number.isFinite(price) ||
         price < 0 ||
         !Number.isInteger(quantity) ||
         quantity < 1 ||
-        quantity > 100000
+        quantity > 10000
       ) {
         return res.status(400).json({
           success: false,
-          message: "Некорректные данные товара."
+          message: "Некорректные данные препарата."
         });
       }
-
-      safeItems.push({
-        name,
-        mnn,
-        expiry,
-        price,
-        quantity
-      });
     }
 
-    const total = safeItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
+    const orderNumber =
+      "BP-" +
+      Date.now().toString().slice(-8);
+
+    const message = createOrderMessage(
+      orderNumber,
+      customer,
+      items
     );
 
-    const totalQuantity = safeItems.reduce(
-      (sum, item) => sum + item.quantity,
-      0
-    );
+    // Аввал ба гурӯҳи Telegram мефиристем.
+    await bot.api.sendMessage(GROUP_CHAT_ID, message, {
+      parse_mode: "HTML"
+    });
 
-    const orderNumber = "BL-" + Date.now();
-
-    const productLines = safeItems.map((item, index) => [
-      `${index + 1}. ${item.name}`,
-      `   МНН: ${item.mnn || "Не указано"}`,
-      `   Срок годности: ${item.expiry || "Не указан"}`,
-      `   Количество: ${item.quantity} шт.`,
-      `   Цена: ${money(item.price)} сомони`,
-      `   Сумма: ${money(item.price * item.quantity)} сомони`
-    ].join("\n"));
-
-    const message = [
-      "🔔 НОВАЯ ЗАЯВКА — BELINDA PHARMA",
-      "",
-      `🔢 Номер заявки: ${orderNumber}`,
-      "",
-      "👤 ИНФОРМАЦИЯ О ЗАКАЗЧИКЕ",
-      `Представитель: ${safeCustomer.name}`,
-      `Город / Район: ${safeCustomer.city}`,
-      `Телефон: ${safeCustomer.phone}`,
-      `Аптека / Объект: ${safeCustomer.pharmacy}`,
-      "",
-      "💊 ВЫБРАННЫЕ ПРЕПАРАТЫ",
-      "",
-      ...productLines,
-      "",
-      "━━━━━━━━━━━━━━━━━━",
-      `📦 Всего наименований: ${safeItems.length}`,
-      `🔢 Общее количество: ${totalQuantity}`,
-      `💰 ИТОГО: ${money(total)} сомони`,
-      "━━━━━━━━━━━━━━━━━━",
-      "",
-      `Telegram ID: ${user.id}`,
-      `Дата: ${new Date().toLocaleString("ru-RU", {
-        timeZone: "Asia/Dushanbe"
-      })}`
-    ].join("\n");
-
-    const destinations = [
-      ...new Set([ADMIN_CHAT_ID, GROUP_CHAT_ID])
-    ];
-
-    const results = await Promise.allSettled(
-      destinations.map(chatId =>
-        sendLongMessage(chatId, message)
-      )
-    );
-
-    const failed = results.filter(
-      result => result.status === "rejected"
-    );
-
-    if (failed.length > 0) {
-      failed.forEach(result => {
-        console.error("Telegram delivery error:", result.reason);
-      });
-
-      return res.status(502).json({
-        success: false,
-        message: "Не удалось отправить заявку. Проверьте настройки Telegram."
-      });
+    // Агар ADMIN_CHAT_ID бошад, ба администратор низ мефиристем.
+    if (ADMIN_CHAT_ID && ADMIN_CHAT_ID !== GROUP_CHAT_ID) {
+      try {
+        await bot.api.sendMessage(ADMIN_CHAT_ID, message, {
+          parse_mode: "HTML"
+        });
+      } catch (adminError) {
+        console.error("Admin notification error:", adminError.message);
+      }
     }
 
-    console.log(`Заявка ${orderNumber} успешно отправлена.`);
+    console.log(`Order ${orderNumber} sent to group.`);
 
     return res.json({
       success: true,
       orderNumber,
-      message: "Заявка успешно отправлена в BELINDA PHARMA."
+      message: "Заявка отправлена."
     });
 
   } catch (error) {
-    console.error("Order error:", error);
+    console.error("Order sending error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Ошибка сервера при обработке заявки."
+      message: "Не удалось отправить заявку в Telegram."
     });
   }
 });
 
-// =========================================
-// TELEGRAM BOT COMMANDS
-// =========================================
-
-bot.command("start", async ctx => {
-  const keyboard = new InlineKeyboard()
-    .webApp("🛒 Заявка аптеки", WEB_APP_URL);
+bot.command("start", async (ctx) => {
+  const keyboard = new InlineKeyboard().webApp(
+    "🛒 Открыть BELINDA PHARMA",
+    WEB_APP_URL
+  );
 
   await ctx.reply(
-    "Добро пожаловать в BELINDA PHARMA!\n\nНажмите кнопку ниже, чтобы открыть каталог препаратов и оформить заявку.",
-    {
-      reply_markup: keyboard
-    }
+    "🔴 BELINDA PHARMA\n\n" +
+    "Добро пожаловать!\n" +
+    "Нажмите кнопку ниже, чтобы оформить заявку.",
+    { reply_markup: keyboard }
   );
 });
 
-bot.command("chatid", async ctx => {
-  await ctx.reply(`Chat ID: ${ctx.chat.id}`);
+bot.catch((error) => {
+  console.error("Bot error:", error.message);
 });
 
-bot.command("help", async ctx => {
-  await ctx.reply(
-    "BELINDA PHARMA\n\n" +
-    "/start — Открыть приложение\n" +
-    "/chatid — Получить ID чата\n" +
-    "/help — Помощь"
-  );
+// Сервер аввал портро мекушояд.
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`BELINDA PHARMA server started on port ${PORT}`);
 });
 
-bot.catch(error => {
-  console.error("Telegram bot error:", error);
-});
-
-// =========================================
-// START SERVER AND BOT
-// =========================================
-
-async function start() {
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`BELINDA PHARMA running on port ${PORT}`);
-  });
-
-  await bot.start();
-}
-
-start().catch(error => {
-  console.error("Startup error:", error);
-  process.exit(1);
+// Бот дар замина оғоз мешавад.
+bot.start({
+  onStart: (botInfo) => {
+    console.log(`Bot started: @${botInfo.username}`);
+  }
+}).catch((error) => {
+  console.error("Bot startup error:", error);
 });
