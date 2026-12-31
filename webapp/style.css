@@ -898,3 +898,12 @@ button {
     font-size: 23px;
   }
 }
+.fixed-footer {
+  padding-top: 8px !important;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  margin-top: 0 !important;
+}
+
+.fixed-footer #openSummary {
+  margin-top: 0 !important;
+}
