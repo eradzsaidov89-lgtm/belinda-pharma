@@ -4,224 +4,201 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f8fa">
+  <meta name="theme-color" content="#101b31">
+  <meta name="description" content="BELINDA PHARMA — Central Asia">
+  <title>BELINDA PHARMA | Central Asia</title>
 
-  <title>BELINDA PHARMA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css?v=20261231-4">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
 <body>
+  <div class="app-shell">
 
-<div class="page">
-
-  <header class="top">
-    <div class="top-title">
-      <h1>Заявки <span>аптеки</span></h1>
-      <p>Оформление заявки на продукцию</p>
-    </div>
-
-    <button class="settings" id="settingsButton" type="button">⚙</button>
-  </header>
-
-  <section class="customer card">
-
-    <h2><span class="heading-icon">♙</span> Информация о заказчике</h2>
-
-    <label class="field-label" for="customerList">
-      ВЫБРАТЬ ИЗ СПИСКА (ОПЦИОНАЛЬНО)
-    </label>
-
-    <select id="customerList">
-      <option value="">Найти в списке...</option>
-      <option value="Демонстрационный клиент 1">Демонстрационный клиент 1</option>
-      <option value="Демонстрационный клиент 2">Демонстрационный клиент 2</option>
-    </select>
-
-    <div class="form-grid">
-
-      <label>
-        ФИО / НАЗВАНИЕ
-        <div class="input-wrap">
-          <span>♙</span>
-          <input id="customerName" type="text" placeholder="Имя провизора" required>
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-symbol">
+          <svg viewBox="0 0 64 64" role="img" aria-label="BELINDA logo">
+            <defs>
+              <linearGradient id="belindaGradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff725e"/>
+                <stop offset="100%" stop-color="#d92f36"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="19" fill="url(#belindaGradient)"/>
+            <path d="M22 15h15c9 0 14 5 14 12 0 5-3 8-7 10 6 1 9 5 9 11 0 8-6 13-16 13H22V15zm10 8v11h5c4 0 6-2 6-6 0-3-2-5-6-5h-5zm0 19v11h6c4 0 6-2 6-6 0-3-2-5-6-5h-6z" fill="#fff" transform="translate(-4 -3) scale(.92)"/>
+            <circle cx="48" cy="15" r="5" fill="#ffe4b2"/>
+          </svg>
         </div>
-      </label>
 
-      <label>
-        ОБЛАСТЬ
-        <div class="input-wrap">
-          <span>⌖</span>
-          <input id="city" type="text" placeholder="Город / Район" required>
+        <div class="brand-copy">
+          <div class="brand-name">BELINDA</div>
+          <div class="brand-subtitle">PHARMA <span>•</span> CENTRAL ASIA</div>
         </div>
-      </label>
+      </div>
 
-      <label>
-        ТЕЛЕФОН
-        <div class="input-wrap">
-          <span>♧</span>
-          <input id="phone" type="tel" placeholder="Номер телефона" required>
+      <button class="settings-button" id="settingsButton" type="button" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.77.5l-.05.06h-3.4l-.05-.08a1.7 1.7 0 0 0-1.52-.9 1.7 1.7 0 0 0-.65.13l-.08.03-2.94-1.7.02-.08a1.7 1.7 0 0 0-.5-1.77l-.06-.05v-3.4l.08-.05a1.7 1.7 0 0 0 .77-1.87l-.03-.08 1.7-2.94.08.02a1.7 1.7 0 0 0 1.77-.5l.05-.06h3.4l.05.08a1.7 1.7 0 0 0 1.87.77l.08-.03 2.94 1.7-.02.08a1.7 1.7 0 0 0 .5 1.77l.06.05v3.4l-.08.05a1.7 1.7 0 0 0-.85.99Z"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="main-content">
+
+      <section class="welcome-panel">
+        <div class="welcome-decoration decoration-one"></div>
+        <div class="welcome-decoration decoration-two"></div>
+
+        <div class="welcome-content">
+          <div class="welcome-label">
+            <span class="status-dot"></span>
+            PHARMACEUTICAL PLATFORM
+          </div>
+
+          <h1>Заявки <span>аптеки</span></h1>
+          <p>Удобная система заказов BELINDA PHARMA</p>
         </div>
-      </label>
 
-      <label>
-        ОБЪЕКТ
-        <div class="input-wrap">
-          <span>▤</span>
-          <input id="pharmacy" type="text" placeholder="Название аптеки/пункта" required>
+        <div class="welcome-mark">B</div>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <span class="eyebrow">CUSTOMER PROFILE</span>
+          <h2>Информация об аптеке</h2>
         </div>
-      </label>
+        <div class="section-number">01</div>
+      </section>
 
-    </div>
-  </section>
+      <section class="customer-card">
+        <div class="card-topline">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01"/>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Данные клиента</div>
+            <div class="card-caption">Заполните информацию перед заказом</div>
+          </div>
+        </div>
 
-  <section class="search-card card">
+        <div class="form-grid">
+          <div class="field full-field">
+            <label for="customerSelect">Найти в списке</label>
+            <select id="customerSelect">
+              <option value="">Выберите аптеку или клиента</option>
+            </select>
+          </div>
 
-    <div class="groups-heading">
-      <h2><span>♧</span> ГРУППЫ</h2>
-      <span>Все группы</span>
-    </div>
+          <div class="field">
+            <label for="customerName">Имя клиента</label>
+            <input id="customerName" type="text" placeholder="Имя и фамилия" autocomplete="name">
+          </div>
 
-    <div id="groups" class="groups"></div>
-    <span id="activeGroupName" hidden>Все группы</span>
+          <div class="field">
+            <label for="city">Город</label>
+            <input id="city" type="text" placeholder="Например, Душанбе">
+          </div>
 
-    <div class="search-box">
-      <span>⌕</span>
-      <input
-        id="search"
-        type="search"
-        placeholder="Поиск товара..."
-      >
-    </div>
+          <div class="field">
+            <label for="phone">Телефон</label>
+            <input id="phone" type="tel" placeholder="+992 ...">
+          </div>
 
-  </section>
+          <div class="field">
+            <label for="pharmacy">Название аптеки</label>
+            <input id="pharmacy" type="text" placeholder="Название аптеки">
+          </div>
+        </div>
+      </section>
 
-  <section class="product-section">
+      <section class="section-heading catalog-heading">
+        <div>
+          <span class="eyebrow">PRODUCT COLLECTION</span>
+          <h2>Каталог препаратов</h2>
+          <p class="section-description">Выберите необходимые препараты для заявки</p>
+        </div>
+        <div class="catalog-counter" id="productCount">0</div>
+      </section>
 
-    <div class="product-heading">
-      <h2>Каталог препаратов</h2>
-      <span id="productCount"></span>
-    </div>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-4-4"/>
+        </svg>
+        <input id="search" type="search" placeholder="Поиск препарата, МНН..." autocomplete="off">
+        <span class="search-shortcut">⌕</span>
+      </div>
 
-    <div id="products" class="products"></div>
+      <div id="groups" class="groups-container" style="display:none"></div>
+      <div id="activeGroupName" style="display:none"></div>
 
-  </section>
+      <section id="products" class="products-grid"></section>
 
-</div>
+      <div class="catalog-bottom-space"></div>
+    </main>
 
-<footer class="fixed-footer">
+    <footer class="fixed-footer">
+      <div class="footer-info">
+        <div class="footer-total-label">Сумма заказа</div>
+        <div class="footer-total" id="footerTotal">0 сомони</div>
+      </div>
 
-  <div class="footer-info">
-
-    <div>
-      <span>ТОВАРЫ</span>
-      <strong id="footerCount">0</strong>
-    </div>
-
-    <div>
-      <span>СУММА</span>
-      <strong id="footerTotal">0 сомони</strong>
-    </div>
+      <div class="footer-action">
+        <div class="footer-count" id="footerCount">0 товаров</div>
+        <button id="openSummary" type="button">
+          Оформить заявку
+          <span>→</span>
+        </button>
+      </div>
+    </footer>
 
   </div>
 
-  <button id="openSummary" type="button">
-    🛒 Оформить заказ
-  </button>
-
-</footer>
-
-<div class="modal hidden" id="summaryModal">
-
-  <div class="modal-content">
-
-    <div class="modal-heading">
-
-      <div class="modal-title">
-        <span class="receipt-icon">▤</span>
-        <h2>Итоговая заявка</h2>
+  <div class="modal-overlay" id="summaryModal">
+    <div class="summary-modal">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">ORDER SUMMARY</span>
+          <h2>Ваша заявка</h2>
+        </div>
+        <button id="closeSummary" class="modal-close" type="button">×</button>
       </div>
 
-      <button id="closeSummary" class="close-button" type="button">×</button>
+      <div class="summary-customer">
+        <div class="summary-row"><span>Клиент</span><strong id="resultName">—</strong></div>
+        <div class="summary-row"><span>Город</span><strong id="resultCity">—</strong></div>
+        <div class="summary-row"><span>Телефон</span><strong id="resultPhone">—</strong></div>
+        <div class="summary-row"><span>Аптека</span><strong id="resultPharmacy">—</strong></div>
+        <div class="summary-row"><span>Группа</span><strong id="resultGroup">—</strong></div>
+      </div>
 
+      <div class="summary-products-title">Выбранные препараты</div>
+      <div id="summaryProducts" class="summary-products"></div>
+
+      <div class="summary-total">
+        <span>Количество: <strong id="resultCount">0</strong></span>
+        <strong id="resultTotal">0 сомони</strong>
+      </div>
+
+      <div class="modal-actions">
+        <button id="copySummary" class="secondary-button" type="button">Копировать</button>
+        <button id="sendOrder" class="primary-button" type="button">Отправить заявку →</button>
+      </div>
+
+      <button id="closeApp" class="close-app-button" type="button">Закрыть</button>
     </div>
-
-    <div class="summary-information">
-
-      <div class="summary-line">
-        Представитель:
-        <strong id="resultName">Не указан</strong>
-      </div>
-
-      <div class="summary-line">
-        Область:
-        <strong id="resultCity">Не указана</strong>
-      </div>
-
-      <div class="summary-line">
-        Телефон:
-        <strong id="resultPhone">Не указан</strong>
-      </div>
-
-      <div class="summary-line">
-        Аптека:
-        <strong id="resultPharmacy">Не указана</strong>
-      </div>
-
-      <div class="summary-line">
-        Группа:
-        <strong id="resultGroup">Не указана</strong>
-      </div>
-
-      <div class="summary-list-title">
-        Выбранные препараты:
-      </div>
-
-      <div id="summaryProducts"></div>
-
-    </div>
-
-    <div class="summary-stats">
-
-      <div class="stat-box">
-        <span>ТОВАРЫ</span>
-        <strong id="resultCount">0</strong>
-      </div>
-
-      <div class="stat-box bonus">
-        <span>БОНУС</span>
-        <strong>0</strong>
-        <small>сомони</small>
-      </div>
-
-      <div class="stat-box amount">
-        <span>СУММА</span>
-        <strong id="resultTotal">0</strong>
-        <small>сомони</small>
-      </div>
-
-    </div>
-
-    <button id="copySummary" class="copy-button" type="button">
-      ▣ Копировать текст заказа
-    </button>
-
-    <button id="sendOrder" class="copy-button" type="button">
-      📤 Отправить заявку
-    </button>
-
-    <button id="closeApp" class="exit-button" type="button">
-      × Закрыть приложение
-    </button>
-
   </div>
 
-</div>
+  <div id="toast" class="toast"></div>
 
-<div class="toast" id="toast"></div>
-
-<script src="app.js?v=20261231-4"></script>
-
+  <script src="app.js?v=20261231-3"></script>
 </body>
 </html>
