@@ -1,25 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
-  >
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f7f8fa">
-  <meta name="mobile-web-app-capable" content="yes">
 
   <title>BELINDA PHARMA</title>
 
-  <link rel="stylesheet" href="style.css?v=20261231-2">
+  <link rel="stylesheet" href="style.css?v=20261231-3">
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-  <script>
-    document.documentElement.classList.add("js-ready");
-  </script>
 </head>
 
 <body>
@@ -29,14 +20,15 @@
   <header class="top">
     <div class="top-title">
       <h1>Заявки <span>аптеки</span></h1>
-      <p>Оформление заявки</p>
+      <p>Оформление заявки на продукцию</p>
     </div>
 
     <button class="settings" id="settingsButton" type="button">⚙</button>
   </header>
 
   <section class="customer card">
-    <h2>♙ Информация о заказчике</h2>
+
+    <h2><span class="heading-icon">♙</span> Информация о заказчике</h2>
 
     <label class="field-label">
       ВЫБРАТЬ ИЗ СПИСКА (ОПЦИОНАЛЬНО)
@@ -52,40 +44,53 @@
 
       <label>
         ФИО / НАЗВАНИЕ
-        <input id="customerName" type="text" placeholder="Имя представителя" required>
+        <div class="input-wrap">
+          <span>♙</span>
+          <input id="customerName" type="text" placeholder="Имя провизора" required>
+        </div>
       </label>
 
       <label>
-        ОБЛАСТЬ / ГОРОД
-        <input id="city" type="text" placeholder="Город / Район" required>
+        ОБЛАСТЬ
+        <div class="input-wrap">
+          <span>⌖</span>
+          <input id="city" type="text" placeholder="Город / Район" required>
+        </div>
       </label>
 
       <label>
         ТЕЛЕФОН
-        <input id="phone" type="tel" placeholder="+992..." required>
+        <div class="input-wrap">
+          <span>♧</span>
+          <input id="phone" type="tel" placeholder="Номер телефона" required>
+        </div>
       </label>
 
       <label>
         ОБЪЕКТ
-        <input id="pharmacy" type="text" placeholder="Название аптеки" required>
+        <div class="input-wrap">
+          <span>▤</span>
+          <input id="pharmacy" type="text" placeholder="Название аптеки/пункта" required>
+        </div>
       </label>
 
     </div>
   </section>
 
-  <section class="groups-card card">
-
-    <div class="section-heading">
-      <h3>▦ ГРУППЫ</h3>
-      <span id="activeGroupName">Все группы</span>
-    </div>
-
-    <div id="groups" class="groups"></div>
+  <section class="search-card card">
 
     <div class="search-box">
       <span>⌕</span>
-      <input id="search" type="search" placeholder="Поиск товара...">
+      <input
+        id="search"
+        type="search"
+        placeholder="Поиск товара..."
+      >
     </div>
+
+    <!-- Hidden compatibility elements for existing app.js -->
+    <div id="groups" hidden></div>
+    <span id="activeGroupName" hidden>Все группы</span>
 
   </section>
 
@@ -119,7 +124,7 @@
   </div>
 
   <button id="openSummary" type="button">
-    🛒 Посмотреть выбор
+    🛒 Оформить заказ
   </button>
 
 </footer>
@@ -213,7 +218,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=20261231-2"></script>
+<script src="app.js?v=20261231-3"></script>
 
 </body>
 </html>
