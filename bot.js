@@ -2,17 +2,20 @@
 require("dotenv").config();
 
 const express = require("express");
-const { Bot, Keyboard } = require("grammy");
+const { Bot, InlineKeyboard } = require("grammy");
 const path = require("path");
 const crypto = require("crypto");
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
-const WEB_APP_URL = process.env.WEB_APP_URL || "";
+const WEB_APP_URL = process.env.WEB_APP_URL;
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
+const GROUP_CHAT_ID = process.env.GROUP_CHAT_ID;
 const PORT = Number(process.env.PORT) || 3000;
 
-if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
-  throw new Error("BOT_TOKEN ва ADMIN_CHAT_ID бояд дар Environment Variables бошанд.");
+if (!BOT_TOKEN || !ADMIN_CHAT_ID || !GROUP_CHAT_ID || !WEB_APP_URL) {
+  throw new Error(
+    "BOT_TOKEN, ADMIN_CHAT_ID, GROUP_CHAT_ID ва WEB_APP_URL бояд танзим шаванд."
+  );
 }
 
 const bot = new Bot(BOT_TOKEN);
@@ -26,68 +29,86 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({ status: "OK", app: "BELINDA PHARMA" });
+  res.json({
+    status: "OK",
+    app: "BELINDA PHARMA"
+  });
 });
 
-// Санҷиши маълумоти Telegram Mini App
+// Тасдиқи аслии Telegram Mini App
 function verifyTelegram(initData) {
   if (!initData) return null;
 
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-
-  if (!hash) return null;
-
-  params.delete("hash");
-
-  const dataCheckString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${value}`)
-    .join("\n");
-
-  const secret = crypto
-    .createHmac("sha256", "WebAppData")
-    .update(BOT_TOKEN)
-    .digest();
-
-  const calculatedHash = crypto
-    .createHmac("sha256", secret)
-    .update(dataCheckString)
-    .digest("hex");
-
-  const received = Buffer.from(hash, "hex");
-  const calculated = Buffer.from(calculatedHash, "hex");
-
-  if (
-    received.length !== calculated.length ||
-    !crypto.timingSafeEqual(received, calculated)
-  ) {
-    return null;
-  }
-
-  const authDate = Number(params.get("auth_date"));
-
-  if (!authDate || Date.now() / 1000 - authDate > 3600) {
-    return null;
-  }
-
   try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get("hash");
+
+    if (!hash) return null;
+
+    params.delete("hash");
+
+    const dataCheckString = [...params.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => `${key}=${value}`)
+      .join("\n");
+
+    const secret = crypto
+      .createHmac("sha256", "WebAppData")
+      .update(BOT_TOKEN)
+      .digest();
+
+    const calculatedHash = crypto
+      .createHmac("sha256", secret)
+      .update(dataCheckString)
+      .digest("hex");
+
+    const received = Buffer.from(hash, "hex");
+    const calculated = Buffer.from(calculatedHash, "hex");
+
+    if (
+      received.length !== calculated.length ||
+      !crypto.timingSafeEqual(received, calculated)
+    ) {
+      return null;
+    }
+
+    const authDate = Number(params.get("auth_date"));
+
+    if (
+      !authDate ||
+      Date.now() / 1000 - authDate > 3600 ||
+      authDate > Date.now() / 1000 + 60
+    ) {
+      return null;
+    }
+
     const user = JSON.parse(params.get("user") || "{}");
+
     return user.id ? user : null;
-  } catch {
+  } catch (error) {
+    console.error("Telegram verification error:", error);
     return null;
   }
+}
+
+function money(value) {
+  return Number(value).toLocaleString("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 }
 
 // Қабули фармоиш
 app.post("/api/order", async (req, res) => {
   try {
-    const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
+    const initData = req.get("X-Telegram-Init-Data");
+    const user = verifyTelegram(initData);
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: "Сайт бояд аз Telegram кушода шавад."
+        message:
+          "Telegram маълумоти тасдиқшударо нафиристод. Mini App-ро аз тугмаи боти BELINDA PHARMA кушоед."
       });
     }
 
@@ -150,12 +171,6 @@ app.post("/api/order", async (req, res) => {
       0
     );
 
-    const money = value =>
-      Number(value).toLocaleString("ru-RU", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-
     const orderNumber = "BL-" + Date.now();
 
     const productLines = safeItems.map((item, index) => [
@@ -190,12 +205,40 @@ app.post("/api/order", async (req, res) => {
       `Telegram ID: ${user.id}`
     ].join("\n");
 
-    await bot.api.sendMessage(ADMIN_CHAT_ID, message);
+    // Фиристодан ба админ ва гурӯҳ
+    const destinations = [...new Set([
+      ADMIN_CHAT_ID,
+      GROUP_CHAT_ID
+    ])];
+
+    const results = await Promise.allSettled(
+      destinations.map(chatId =>
+        bot.api.sendMessage(chatId, message)
+      )
+    );
+
+    const failed = results
+      .map((result, index) => ({
+        result,
+        chatId: destinations[index]
+      }))
+      .filter(item => item.result.status === "rejected");
+
+    if (failed.length > 0) {
+      console.error("Telegram delivery errors:", failed);
+
+      return res.status(502).json({
+        success: false,
+        message:
+          "Фармоиш ба ҳамаи чатҳо фиристода нашуд. Администратор бояд санҷиши ботро анҷом диҳад.",
+        orderNumber
+      });
+    }
 
     return res.json({
       success: true,
       orderNumber,
-      message: "Дархост бомуваффақият фиристода шуд!"
+      message: "Фармоиш ба админ ва гурӯҳ фиристода шуд."
     });
 
   } catch (error) {
@@ -203,28 +246,21 @@ app.post("/api/order", async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Фиристодани дархост муваффақ нашуд."
+      message: error.message || "Хатогии сервер ҳангоми фиристодани фармоиш."
     });
   }
 });
 
-// Тугмаи доимии поёни Telegram
+// Оғози бот
 bot.command("start", async ctx => {
-  if (!WEB_APP_URL) {
-    await ctx.reply(
-      "Хуш омадед ба BELINDA PHARMA!\nКаталог ҳоло омода шуда истодааст."
-    );
-    return;
-  }
-
-  const keyboard = new Keyboard()
-    .webApp("🛒 Заявка аптеки", WEB_APP_URL)
-    .resized()
-    .persistent();
+  const keyboard = new InlineKeyboard()
+    .webApp("🛒 Заявка аптеки", WEB_APP_URL);
 
   await ctx.reply(
-    "Хуш омадед ба BELINDA PHARMA!\n\nБарои кушодани каталоги доруҳо тугмаи поёни экранро пахш кунед.",
-    { reply_markup: keyboard }
+    "Добро пожаловать в BELINDA PHARMA!\n\nНажмите кнопку ниже, чтобы открыть каталог препаратов и оформить заявку.",
+    {
+      reply_markup: keyboard
+    }
   );
 });
 
@@ -234,12 +270,12 @@ bot.command("chatid", async ctx => {
 
 bot.command("help", async ctx => {
   await ctx.reply(
-    "BELINDA PHARMA\n/start — Оғози бот\n/chatid — Гирифтани ID-и чат"
+    "BELINDA PHARMA\n/start — Открыть приложение\n/chatid — Получить ID чата"
   );
 });
 
 bot.catch(error => {
-  console.error("Telegram error:", error);
+  console.error("Telegram bot error:", error);
 });
 
 async function start() {
