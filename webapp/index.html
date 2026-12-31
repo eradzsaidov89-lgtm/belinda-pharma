@@ -4,148 +4,464 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f8fa">
+  <meta name="theme-color" content="#ffffff">
   <title>BELINDA PHARMA</title>
-  <link rel="stylesheet" href="style.css">
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 110px;
+      background: #f7f8fa;
+      color: #202124;
+      font-family: Arial, sans-serif;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .header {
+      background: #fff;
+      padding: 20px 16px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      color: #d71920;
+      font-weight: 900;
+      font-size: 21px;
+    }
+
+    .subtitle {
+      color: #777;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .close-button {
+      border: 0;
+      background: #f4f4f4;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+      padding: 16px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 8px 0;
+    }
+
+    .description {
+      color: #777;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .customer-card,
+    .catalog-card {
+      background: #fff;
+      padding: 16px;
+      border-radius: 15px;
+      margin-bottom: 16px;
+      border: 1px solid #eee;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select,
+    .search-input {
+      width: 100%;
+      border: 1px solid #e1e1e1;
+      border-radius: 10px;
+      padding: 13px;
+      outline: none;
+      background: #fff;
+    }
+
+    .field input:focus,
+    .search-input:focus {
+      border-color: #d71920;
+    }
+
+    .search-input {
+      margin: 12px 0;
+    }
+
+    .product-card {
+      background: #fff;
+      padding: 15px;
+      border-radius: 13px;
+      border: 1px solid #eee;
+      margin-bottom: 10px;
+    }
+
+    .product-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .product-information {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .product-name {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .product-meta {
+      color: #888;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .product-price {
+      color: #d71920;
+      font-weight: 800;
+      margin-top: 7px;
+    }
+
+    .counter {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .counter button {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 9px;
+      background: #d71920;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .counter .minus {
+      background: #f1f1f1;
+      color: #333;
+    }
+
+    .quantity {
+      font-weight: 800;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .empty-state {
+      padding: 30px;
+      text-align: center;
+      color: #888;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #eee;
+      padding: 12px 16px;
+      z-index: 10;
+    }
+
+    .footer-inner {
+      max-width: 850px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-info {
+      font-size: 12px;
+      color: #777;
+    }
+
+    .footer-total {
+      font-size: 17px;
+      font-weight: 900;
+      color: #d71920;
+      margin-top: 4px;
+    }
+
+    .primary-button {
+      background: #d71920;
+      color: white;
+      border: 0;
+      padding: 14px 17px;
+      border-radius: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0,0,0,.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal.hidden,
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-content {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .modal-header h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+
+    .icon-button {
+      border: 0;
+      background: #f2f2f2;
+      border-radius: 9px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .result-customer {
+      background: #f7f7f7;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 13px;
+      line-height: 1.8;
+      margin-bottom: 15px;
+    }
+
+    .summary-product {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 900;
+      margin: 16px 0;
+      font-size: 17px;
+    }
+
+    .secondary-button {
+      width: 100%;
+      border: 1px solid #ddd;
+      background: #fff;
+      padding: 14px;
+      border-radius: 11px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .send-button {
+      width: 100%;
+      background: #d71920;
+      color: #fff;
+      border: 0;
+      padding: 15px;
+      border-radius: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 95px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #222;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      z-index: 50;
+      font-size: 13px;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    @media (min-width: 650px) {
+      .modal {
+        align-items: center;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-  <div class="page">
-
-    <header class="top">
-      <div class="top-title">
-        <h1>Заявки <span>аптеки</span></h1>
-        <p>Оформление демонстрационной заявки</p>
-      </div>
-      <button class="settings" id="settingsButton" type="button">⚙</button>
-    </header>
-
-    <section class="customer card">
-      <h2><span class="red-icon">♙</span> Информация о заказчике</h2>
-
-      <label class="field-label">ВЫБРАТЬ ИЗ СПИСКА (ОПЦИОНАЛЬНО)</label>
-      <select id="customerList">
-        <option value="">Найти в списке...</option>
-        <option value="Демонстрационный клиент 1">Демонстрационный клиент 1</option>
-        <option value="Демонстрационный клиент 2">Демонстрационный клиент 2</option>
-      </select>
-
-      <div class="form-grid">
-        <label>
-          ФИО / НАЗВАНИЕ
-          <input id="customerName" type="text" placeholder="Имя представителя">
-        </label>
-
-        <label>
-          ОБЛАСТЬ
-          <input id="city" type="text" placeholder="Город / Район">
-        </label>
-
-        <label>
-          ТЕЛЕФОН
-          <input id="phone" type="tel" placeholder="Номер телефона">
-        </label>
-
-        <label>
-          ОБЪЕКТ
-          <input id="pharmacy" type="text" placeholder="Название объекта">
-        </label>
-      </div>
-    </section>
-
-    <section class="groups-card card">
-      <div class="section-heading">
-        <h3>▧ &nbsp; ГРУППЫ</h3>
-        <span id="activeGroupName">Все группы</span>
-      </div>
-      <div id="groups" class="groups"></div>
-
-      <div class="search-box">
-        <span>⌕</span>
-        <input id="search" type="search" placeholder="Поиск товара...">
-      </div>
-    </section>
-
-    <section class="product-section">
-      <div class="product-heading">
-        <h2>Демонстрационные товары</h2>
-        <span id="productCount"></span>
-      </div>
-      <div id="products" class="products"></div>
-    </section>
-
-  </div>
-
-  <footer class="fixed-footer">
-    <div class="footer-info">
-      <div>
-        <span>ТОВАРЫ</span>
-        <strong id="footerCount">0</strong>
-      </div>
-      <div>
-        <span>СУММА</span>
-        <strong id="footerTotal">0 сомони</strong>
-      </div>
+  <header class="header">
+    <div>
+      <div class="brand">BELINDA PHARMA</div>
+      <div class="subtitle">Система оформления заявок</div>
     </div>
+    <button id="closeApp" class="close-button" type="button">✕</button>
+  </header>
 
-    <button id="openSummary" type="button">
-      🛒 &nbsp; Посмотреть выбор
-    </button>
+  <main class="container">
+
+    <h2 class="section-title">Оформление заявки</h2>
+    <p class="description">Заполните данные аптеки и выберите необходимые препараты.</p>
+
+    <section class="customer-card">
+      <h3>Информация о клиенте</h3>
+
+      <div class="field">
+        <label for="customerName">ФИО</label>
+        <input id="customerName" type="text" placeholder="Введите ФИО">
+      </div>
+
+      <div class="field">
+        <label for="city">Город</label>
+        <input id="city" type="text" placeholder="Введите город">
+      </div>
+
+      <div class="field">
+        <label for="phone">Телефон</label>
+        <input id="phone" type="tel" placeholder="+992...">
+      </div>
+
+      <div class="field">
+        <label for="pharmacy">Название аптеки</label>
+        <input id="pharmacy" type="text" placeholder="Введите название аптеки">
+      </div>
+
+      <select id="customerList" class="hidden">
+        <option value="">Выберите клиента</option>
+      </select>
+    </section>
+
+    <section class="catalog-card">
+      <h3>Каталог препаратов</h3>
+      <div class="description">
+        Всего препаратов: <strong id="productCount">0</strong>
+      </div>
+
+      <input
+        id="search"
+        class="search-input"
+        type="search"
+        placeholder="🔍 Поиск препарата..."
+      >
+
+      <div id="products"></div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-info">
+          Выбрано: <span id="footerCount">0</span> шт.
+        </div>
+        <div class="footer-total" id="footerTotal">0,00 сомони</div>
+      </div>
+
+      <button id="openSummary" class="primary-button" type="button">
+        Просмотреть заявку
+      </button>
+    </div>
   </footer>
 
-  <div class="modal hidden" id="summaryModal">
+  <div id="summaryModal" class="modal hidden">
     <div class="modal-content">
 
-      <div class="modal-heading">
-        <div class="modal-title">
-          <span class="receipt-icon">▤</span>
-          <h2>Итоговая заявка</h2>
-        </div>
-        <button id="closeSummary" class="close-button" type="button">×</button>
+      <div class="modal-header">
+        <h2>Ваша заявка</h2>
+        <button id="closeSummary" class="icon-button" type="button">✕</button>
       </div>
 
-      <div class="summary-information">
-        <div class="summary-line">Представитель: <strong id="resultName">Не указан</strong></div>
-        <div class="summary-line">Область: <strong id="resultCity">Не указана</strong></div>
-        <div class="summary-line">Телефон: <strong id="resultPhone">Не указан</strong></div>
-        <div class="summary-line">Объект: <strong id="resultPharmacy">Не указан</strong></div>
-
-        <div class="summary-list-title">Выбранные товары:</div>
-        <div id="summaryProducts"></div>
+      <div class="result-customer">
+        <div>Аптека: <strong id="resultPharmacy"></strong></div>
+        <div>ФИО: <strong id="resultName"></strong></div>
+        <div>Город: <strong id="resultCity"></strong></div>
+        <div>Телефон: <strong id="resultPhone"></strong></div>
       </div>
 
-      <div class="summary-stats">
-        <div class="stat-box">
-          <span>ТОВАРЫ</span>
-          <strong id="resultCount">0</strong>
-        </div>
+      <h3>Выбранные препараты</h3>
 
-        <div class="stat-box bonus">
-          <span>БОНУС</span>
-          <strong>0</strong>
-          <small>сомони</small>
-        </div>
+      <div id="summaryProducts"></div>
 
-        <div class="stat-box amount">
-          <span>СУММА</span>
-          <strong id="resultTotal">0</strong>
-          <small>сомони</small>
-        </div>
+      <div class="summary-total">
+        <span>Количество: <span id="resultCount">0</span></span>
+        <span id="resultTotal">0,00 сомони</span>
       </div>
 
-      <button id="copySummary" class="copy-button" type="button">
-        ▢ &nbsp; Копировать текст отчёта
+      <button id="copySummary" class="secondary-button" type="button">
+        📋 Копировать текст
       </button>
 
-      <button id="closeApp" class="exit-button" type="button">
-        × &nbsp; Закрыть просмотр
+      <button id="sendOrder" class="send-button" type="button">
+        🚀 Отправить заявку
       </button>
 
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div id="toast" class="toast hidden"></div>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
