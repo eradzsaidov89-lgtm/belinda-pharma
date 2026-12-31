@@ -1,4 +1,6 @@
 
+"use strict";
+
 require("dotenv").config();
 
 const express = require("express");
@@ -35,7 +37,10 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Тасдиқи аслии Telegram Mini App
+// =========================================
+// TELEGRAM MINI APP AUTHENTICATION
+// =========================================
+
 function verifyTelegram(initData) {
   if (!initData) return null;
 
@@ -73,11 +78,12 @@ function verifyTelegram(initData) {
     }
 
     const authDate = Number(params.get("auth_date"));
+    const now = Date.now() / 1000;
 
     if (
       !authDate ||
-      Date.now() / 1000 - authDate > 3600 ||
-      authDate > Date.now() / 1000 + 60
+      now - authDate > 3600 ||
+      authDate > now + 60
     ) {
       return null;
     }
@@ -85,20 +91,32 @@ function verifyTelegram(initData) {
     const user = JSON.parse(params.get("user") || "{}");
 
     return user.id ? user : null;
+
   } catch (error) {
     console.error("Telegram verification error:", error);
     return null;
   }
 }
 
+// =========================================
+// HELPERS
+// =========================================
+
 function money(value) {
-  return Number(value).toLocaleString("ru-RU", {
+  return Number(value || 0).toLocaleString("ru-RU", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
 }
 
-// Қабули фармоиш
+function cleanText(value, maxLength = 150) {
+  return String(value || "").trim().slice(0, maxLength);
+}
+
+// =========================================
+// RECEIVE PHARMACY ORDER
+// =========================================
+
 app.post("/api/order", async (req, res) => {
   try {
     const initData = req.get("X-Telegram-Init-Data");
@@ -108,11 +126,11 @@ app.post("/api/order", async (req, res) => {
       return res.status(401).json({
         success: false,
         message:
-          "Telegram маълумоти тасдиқшударо нафиристод. Mini App-ро аз тугмаи боти BELINDA PHARMA кушоед."
+          "Откройте Mini App через кнопку бота BELINDA PHARMA."
       });
     }
 
-    const { customer, items } = req.body;
+    const { customer, items } = req.body || {};
 
     if (
       !customer ||
@@ -122,45 +140,51 @@ app.post("/api/order", async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Маълумоти фармоиш нодуруст аст."
+        message: "Данные заявки заполнены неправильно."
       });
     }
 
-    const fields = ["name", "city", "phone", "pharmacy", "group"];
+    // Дар ин версия гурӯҳ талаб карда намешавад.
+    const customerFields = ["name", "city", "phone", "pharmacy"];
 
-    for (const field of fields) {
-      if (
-        typeof customer[field] !== "string" ||
-        !customer[field].trim() ||
-        customer[field].length > 150
-      ) {
+    const safeCustomer = {};
+
+    for (const field of customerFields) {
+      const value = cleanText(customer[field]);
+
+      if (!value) {
         return res.status(400).json({
           success: false,
-          message: "Ҳамаи майдонҳои фармоишро пур кунед."
+          message: "Заполните все поля заказчика."
         });
       }
+
+      safeCustomer[field] = value;
     }
 
+    // Санҷиши маҳсулот
     const safeItems = items.map(item => {
+      const name = cleanText(item.name);
+      const mnn = cleanText(item.mnn, 300);
+      const expiry = cleanText(item.expiry, 50);
       const price = Number(item.price);
       const quantity = Number(item.quantity);
 
       if (
-        typeof item.name !== "string" ||
-        !item.name.trim() ||
-        item.name.length > 150 ||
+        !name ||
         !Number.isFinite(price) ||
         price < 0 ||
         !Number.isInteger(quantity) ||
         quantity < 1 ||
         quantity > 100000
       ) {
-        throw new Error("Маълумоти маҳсулот нодуруст аст.");
+        throw new Error("Некорректные данные товара.");
       }
 
       return {
-        name: item.name.trim(),
-        group: String(item.group || "Бе гурӯҳ").slice(0, 80),
+        name,
+        mnn,
+        expiry,
         price,
         quantity
       };
@@ -171,45 +195,56 @@ app.post("/api/order", async (req, res) => {
       0
     );
 
-    const orderNumber = "BL-" + Date.now();
+    const totalQuantity = safeItems.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    );
 
+    const orderNumber =
+      "BL-" + Date.now();
+
+    // Рӯйхати доруҳо
     const productLines = safeItems.map((item, index) => [
       `${index + 1}. ${item.name}`,
-      `Гурӯҳ: ${item.group}`,
-      `Миқдор: ${item.quantity} дона`,
-      `Нарх: ${money(item.price)} сомонӣ`,
-      `Ҷамъ: ${money(item.price * item.quantity)} сомонӣ`
+      `   МНН: ${item.mnn || "Не указано"}`,
+      `   Срок годности: ${item.expiry || "Не указан"}`,
+      `   Количество: ${item.quantity} шт.`,
+      `   Цена: ${money(item.price)} сомони`,
+      `   Сумма: ${money(item.price * item.quantity)} сомони`
     ].join("\n"));
 
+    // Матни пурраи заявка
     const message = [
-      "📋 ФАРМОИШИ НАВ — BELINDA PHARMA",
+      "🔔 НОВАЯ ЗАЯВКА — BELINDA PHARMA",
       "",
-      `🔢 Рақам: ${orderNumber}`,
+      `🔢 Номер заявки: ${orderNumber}`,
       "",
-      "👤 МАЪЛУМОТИ ФАРМОИШДИҲАНДА",
-      `Намоянда: ${customer.name.trim()}`,
-      `Шаҳр / ноҳия: ${customer.city.trim()}`,
-      `Телефон: ${customer.phone.trim()}`,
-      `Дорухона: ${customer.pharmacy.trim()}`,
-      `Гурӯҳҳо: ${customer.group.trim()}`,
+      "👤 ИНФОРМАЦИЯ О ЗАКАЗЧИКЕ",
+      `Представитель: ${safeCustomer.name}`,
+      `Город / Район: ${safeCustomer.city}`,
+      `Телефон: ${safeCustomer.phone}`,
+      `Аптека / Объект: ${safeCustomer.pharmacy}`,
       "",
-      "💊 МАҲСУЛОТИ ИНТИХОБШУДА",
+      "💊 ВЫБРАННЫЕ ПРЕПАРАТЫ",
       "",
       ...productLines,
       "",
-      "━━━━━━━━━━━━━━━━",
-      `Ҳамагӣ адад: ${safeItems.reduce((s, i) => s + i.quantity, 0)}`,
-      `💰 ҲАМАГӢ: ${money(total)} сомонӣ`,
-      "━━━━━━━━━━━━━━━━",
+      "━━━━━━━━━━━━━━━━━━",
+      `📦 Всего товаров: ${safeItems.length}`,
+      `🔢 Общее количество: ${totalQuantity}`,
+      `💰 ИТОГО: ${money(total)} сомони`,
+      "━━━━━━━━━━━━━━━━━━",
       "",
-      `Telegram ID: ${user.id}`
+      `Telegram ID: ${user.id}`,
+      `Дата: ${new Date().toLocaleString("ru-RU", {
+        timeZone: "Asia/Dushanbe"
+      })}`
     ].join("\n");
 
-    // Фиристодан ба админ ва гурӯҳ
-    const destinations = [...new Set([
-      ADMIN_CHAT_ID,
-      GROUP_CHAT_ID
-    ])];
+    // Фиристодан ба админ ва гурӯҳи BELINDA
+    const destinations = [
+      ...new Set([ADMIN_CHAT_ID, GROUP_CHAT_ID])
+    ];
 
     const results = await Promise.allSettled(
       destinations.map(chatId =>
@@ -217,28 +252,28 @@ app.post("/api/order", async (req, res) => {
       )
     );
 
-    const failed = results
-      .map((result, index) => ({
-        result,
-        chatId: destinations[index]
-      }))
-      .filter(item => item.result.status === "rejected");
+    const failed = results.filter(
+      result => result.status === "rejected"
+    );
 
     if (failed.length > 0) {
-      console.error("Telegram delivery errors:", failed);
+      failed.forEach(result => {
+        console.error("Telegram delivery error:", result.reason);
+      });
 
       return res.status(502).json({
         success: false,
         message:
-          "Фармоиш ба ҳамаи чатҳо фиристода нашуд. Администратор бояд санҷиши ботро анҷом диҳад.",
-        orderNumber
+          "Не удалось отправить заявку. Проверьте настройки Telegram-группы и бота."
       });
     }
+
+    console.log(`Заявка ${orderNumber} успешно отправлена.`);
 
     return res.json({
       success: true,
       orderNumber,
-      message: "Фармоиш ба админ ва гурӯҳ фиристода шуд."
+      message: "Заявка успешно отправлена в BELINDA PHARMA."
     });
 
   } catch (error) {
@@ -246,12 +281,15 @@ app.post("/api/order", async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Хатогии сервер ҳангоми фиристодани фармоиш."
+      message: error.message || "Ошибка сервера."
     });
   }
 });
 
-// Оғози бот
+// =========================================
+// TELEGRAM BOT
+// =========================================
+
 bot.command("start", async ctx => {
   const keyboard = new InlineKeyboard()
     .webApp("🛒 Заявка аптеки", WEB_APP_URL);
@@ -277,6 +315,10 @@ bot.command("help", async ctx => {
 bot.catch(error => {
   console.error("Telegram bot error:", error);
 });
+
+// =========================================
+// START SERVER AND BOT
+// =========================================
 
 async function start() {
   app.listen(PORT, "0.0.0.0", () => {
